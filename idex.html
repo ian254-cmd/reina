@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For You</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0d0710;
+    --pink: #ff5a8c;
+    --pink-soft: #ffa6c4;
+    --gold: #ffd27a;
+    --text: #fce9ef;
+    --text-dim: #c9a9b8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{ background: var(--bg); color: var(--text); font-family: 'Poppins', sans-serif; overflow-x:hidden; }
+  h1,h2,h3,.serif{ font-family:'Playfair Display', serif; }
+
+  .page{
+    position:relative; min-height:100vh; width:100%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding: 40px 20px; overflow:hidden;
+  }
+  .hidden{ display:none !important; }
+
+  #bgCanvas{ position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  .content{ position:relative; z-index:2; width:100%; display:flex; flex-direction:column; align-items:center; }
+
+  .btn{
+    margin-top: 28px; background: linear-gradient(135deg, var(--pink), #c23866); color: #fff; border:none;
+    padding: 14px 38px; border-radius: 999px; font-size: 16px; font-weight:600; cursor:pointer; letter-spacing:0.3px;
+    box-shadow: 0 8px 24px rgba(255,90,140,0.35); transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .btn:hover{ transform: translateY(-2px) scale(1.03); }
+  .btn:active{ transform: scale(0.96); }
+  .btn-ghost{ background: transparent; border: 1px solid rgba(255,166,196,0.4); color: var(--pink-soft); box-shadow:none; }
+  .btn-row{ display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:24px; }
+  .choice-btn{
+    background: rgba(255,255,255,0.05); border:1px solid rgba(255,166,196,0.3); color: var(--text);
+    padding: 12px 22px; border-radius: 14px; cursor:pointer; font-size:15px; transition: all 0.2s ease;
+  }
+  .choice-btn:hover{ background: rgba(255,90,140,0.18); border-color: var(--pink); transform: translateY(-2px); }
+  .choice-btn:disabled{ opacity:0.4; cursor:default; }
+
+  #progressWrap{ position:fixed; top:0; left:0; right:0; height:6px; background: rgba(255,255,255,0.06); z-index: 10; }
+  #progressBar{ height:100%; width:0%; background: linear-gradient(90deg, var(--pink), var(--gold)); transition: width 0.4s ease; }
+  #progressLabel{
+    position:fixed; top:14px; right:18px; z-index:10; font-size:12px; color: var(--text-dim);
+    background: rgba(0,0,0,0.3); padding:4px 10px; border-radius:999px;
+  }
+
+  .intro-title{ font-size: clamp(26px, 6vw, 42px); margin-top: 20px; text-align:center; color: var(--pink-soft); }
+  .intro-sub{ margin-top:10px; color: var(--text-dim); text-align:center; font-size:15px; max-width: 420px; }
+
+  .lock-card{
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,166,196,0.25); border-radius: 20px;
+    padding: 32px 28px; max-width: 460px; width:100%; text-align:center;
+  }
+  .lock-icon{ font-size:42px; margin-bottom:10px; }
+  .lock-step{ font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--gold); margin-bottom:8px; }
+  .lock-feedback{ min-height:22px; font-size:14px; margin-top:14px; color: var(--gold); }
+  .shake{ animation: shake 0.4s ease; }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-8px);} 75%{transform:translateX(8px);} }
+
+  .section-eyebrow{ font-size:13px; letter-spacing: 3px; text-transform:uppercase; color: var(--gold); margin-bottom: 14px; }
+  .section-emoji{ font-size:48px; margin-bottom: 10px; }
+  .section-title{ font-size: clamp(30px, 7vw, 48px); color: var(--pink-soft); margin-bottom: 14px; }
+  .section-teaser{ color: var(--text-dim); font-size: 16px; line-height:1.6; max-width:480px; text-align:center; }
+
+  .q-wrap{ width:100%; max-width: 560px; }
+  .q-counter{ font-size:13px; color: var(--gold); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:10px; text-align:center; }
+
+  .motif{ display:flex; justify-content:center; margin-bottom: 6px; height:54px; align-items:center; }
+  .motif span{ font-size:34px; display:inline-block; filter: drop-shadow(0 0 10px rgba(255,90,140,0.35)); }
+
+  @keyframes mFloat{ 0%,100%{ transform: translateY(0) rotate(-4deg); } 50%{ transform: translateY(-12px) rotate(4deg); } }
+  @keyframes mSpin{ from{ transform: rotate(0deg); } to{ transform: rotate(360deg); } }
+  @keyframes mPulse{ 0%,100%{ transform: scale(1); } 50%{ transform: scale(1.25); } }
+  @keyframes mWiggle{ 0%,100%{ transform: rotate(-10deg); } 50%{ transform: rotate(10deg); } }
+  @keyframes mOrbit{ 0%{ transform: translateX(0) translateY(0); } 25%{ transform: translateX(10px) translateY(-8px); } 50%{ transform: translateX(0) translateY(-14px); } 75%{ transform: translateX(-10px) translateY(-8px); } 100%{ transform: translateX(0) translateY(0); } }
+  @keyframes mDrift{ 0%,100%{ transform: translateX(-8px) rotate(-3deg); } 50%{ transform: translateX(8px) rotate(3deg); } }
+  @keyframes mBounce{ 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-16px) scale(1.06); } }
+  @keyframes mFlicker{ 0%,100%{ opacity:1; transform:scale(1); } 45%{ opacity:0.7; transform:scale(0.94) rotate(-2deg); } 55%{ opacity:1; transform:scale(1.05) rotate(2deg); } }
+
+  .anim-float{ animation: mFloat 3.2s ease-in-out infinite; }
+  .anim-spin{ animation: mSpin 6s linear infinite; }
+  .anim-pulse{ animation: mPulse 1.6s ease-in-out infinite; }
+  .anim-wiggle{ animation: mWiggle 1.4s ease-in-out infinite; }
+  .anim-orbit{ animation: mOrbit 3.6s ease-in-out infinite; }
+  .anim-drift{ animation: mDrift 3s ease-in-out infinite; }
+  .anim-bounce{ animation: mBounce 1.8s ease-in-out infinite; }
+  .anim-flicker{ animation: mFlicker 1.2s ease-in-out infinite; }
+
+  .q-text{ font-size: clamp(22px, 4.6vw, 30px); text-align:center; line-height:1.4; margin-bottom: 24px; font-family:'Playfair Display', serif; }
+  textarea{
+    width:100%; min-height: 100px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,166,196,0.25);
+    border-radius: 14px; padding: 16px; color: var(--text); font-family:'Poppins', sans-serif; font-size:15px;
+    resize:vertical; outline:none; transition: border 0.2s ease, box-shadow 0.2s ease;
+  }
+  textarea:focus{ border-color: var(--pink); box-shadow: 0 0 0 3px rgba(255,90,140,0.15); }
+  .q-nav{ display:flex; justify-content: space-between; align-items:center; margin-top: 26px; gap: 12px; }
+  .skip-note{ text-align:center; font-size:12px; color: var(--text-dim); margin-top:10px; opacity:0.7; }
+
+  .funny-card{
+    background: rgba(255,210,122,0.06); border: 1px dashed var(--gold); border-radius: 18px;
+    padding: 30px 24px; max-width: 500px; text-align:center;
+  }
+  .funny-label{ font-size:12px; letter-spacing:2px; text-transform:uppercase; color: var(--gold); margin-bottom:12px; }
+  .funny-emoji{ font-size:46px; margin-bottom:14px; animation: mWiggle 1.4s ease-in-out infinite; display:inline-block; }
+  .funny-text{ font-size:20px; font-family:'Playfair Display', serif; margin-bottom: 6px; }
+
+  .reward{ text-align:center; max-width: 480px; }
+  .reward-emoji{ font-size: 54px; margin-bottom:16px; animation: mFloat 3s ease-in-out infinite; display:inline-block; }
+  .reward-text{ font-size: 19px; color: var(--pink-soft); line-height:1.6; margin-bottom: 28px; font-family:'Playfair Display', serif; }
+
+  .finale-msg{ margin-top: 18px; max-width: 460px; text-align:center; color: var(--text-dim); font-size:15px; line-height:1.7; }
+  .finale-actions{ display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+
+  @media (max-width: 480px){ .q-nav{ flex-direction:column; } .btn{ width:100%; } }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<div id="progressWrap" class="hidden"><div id="progressBar"></div></div>
+<div id="progressLabel" class="hidden"></div>
+
+<!-- PAGE 0: LOCK PUZZLE (sequential brain-jog riddles) -->
+<section id="page-lock" class="page">
+  <div class="content">
+    <div class="lock-card">
+      <div class="lock-icon">🔒</div>
+      <div class="lock-step" id="lockStep">riddle 1 of 2</div>
+      <h2 class="serif" id="lockQText"></h2>
+      <div class="btn-row" id="lockChoices"></div>
+      <div class="lock-feedback" id="lockFeedback"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 1: INTRO HEART -->
+<section id="page-intro" class="page hidden">
+  <div class="content">
+    <canvas id="heartCanvasIntro" width="480" height="400"></canvas>
+    <h1 class="intro-title">unlocked. this one's for you.</h1>
+    <p class="intro-sub">50 questions, 5 chapters, a riddle already behind you, and a few laughs ahead.</p>
+    <button class="btn" id="startBtn">begin →</button>
+  </div>
+</section>
+
+<!-- SECTION TITLE -->
+<section id="page-sectionTitle" class="page hidden">
+  <div class="content">
+    <div class="section-eyebrow" id="stEyebrow"></div>
+    <div class="section-emoji" id="stEmoji"></div>
+    <h2 class="section-title" id="stTitle"></h2>
+    <p class="section-teaser" id="stTeaser"></p>
+    <button class="btn" id="stContinue">let's go →</button>
+  </div>
+</section>
+
+<!-- QUESTION -->
+<section id="page-question" class="page hidden">
+  <div class="content">
+    <div class="q-wrap">
+      <div class="q-counter" id="qCounter"></div>
+      <div class="motif" id="qMotif"><span id="qMotifIcon"></span></div>
+      <div class="q-text" id="qText"></div>
+      <textarea id="qInput" placeholder="type your heart out..."></textarea>
+      <div class="q-nav">
+        <button class="btn btn-ghost" id="backBtn">← back</button>
+        <button class="btn" id="nextBtn">next →</button>
+      </div>
+      <p class="skip-note">your answers stay only on this device, just for us</p>
+    </div>
+  </div>
+</section>
+
+<!-- FUNNY BREAK -->
+<section id="page-funny" class="page hidden">
+  <div class="content">
+    <div class="funny-card">
+      <div class="funny-label">bonus round — just for laughs</div>
+      <div class="funny-emoji" id="fnEmoji">😂</div>
+      <div class="funny-text" id="fnText"></div>
+      <textarea id="fnInput" placeholder="be honest, i'll know if you're lying" style="margin-top:16px;"></textarea>
+      <button class="btn" id="fnContinue">okay continue →</button>
+    </div>
+  </div>
+</section>
+
+<!-- REWARD -->
+<section id="page-reward" class="page hidden">
+  <div class="content">
+    <div class="reward">
+      <div class="reward-emoji" id="rwEmoji"></div>
+      <p class="reward-text" id="rwText"></p>
+      <button class="btn" id="rwContinue">continue →</button>
+    </div>
+  </div>
+</section>
+
+<!-- FINALE -->
+<section id="page-finale" class="page hidden">
+  <div class="content">
+    <canvas id="heartCanvasFinale" width="480" height="400"></canvas>
+    <h1 class="intro-title">that's all 50.</h1>
+    <p class="finale-msg" id="finaleMsg">every answer you just gave is a piece of you i get to keep. thank you for trusting me with all of it — the light parts, the deep ones, and the ridiculous ones. i love you, today and every rotation after this one.</p>
+    <div class="finale-actions">
+      <button class="btn" id="restartBtn">go through it again</button>
+      <button class="btn btn-ghost" id="downloadBtn">save my answers</button>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ============ MOTIF LIBRARY ============ */
+/* icon = emoji shown above the question, anim = which keyframe animation it uses */
+
+/* ============ LOCK PUZZLE (sequential, brain-jog not hard) ============ */
+const lockRiddles = [
+  {
+    text:"i grow stronger the more you give me away, but you can never hold me in your hands. what am i?",
+    choices:[ {label:"money", correct:false, msg:"close, but no. money runs out. try again."}, {label:"love", correct:true, msg:"exactly right."}, {label:"time", correct:false, msg:"good guess, not quite. think softer."} ]
+  },
+  {
+    text:"finish it: actions speak louder than ____.",
+    choices:[ {label:"looks", correct:false, msg:"nope, that's not how it goes."}, {label:"plans", correct:false, msg:"not quite."}, {label:"words", correct:true, msg:"that's the one."} ]
+  }
+];
+let lockStep = 0;
+
+/* ============ DATA ============ */
+const sections = [
+  {
+    key:'spark', eyebrow:'chapter one', emoji:'🌱', title:'spark', theme:'spark',
+    teaser:'easy, playful, just to get us smiling.',
+    funny:{ emoji:'🍍', text:"quick brain check: pineapple on pizza — yes, or also yes?" },
+    reward:{emoji:'✨', text:"that's the easy part done — i already love your answers. let's go a little deeper."},
+    questions:[
+      {text:"coffee or tea — and don't lie?", icon:"☕", anim:"float"},
+      {text:"what's your most useless talent?", icon:"🎪", anim:"wiggle"},
+      {text:"beach vibes or mountain vibes?", icon:"🏔️", anim:"drift"},
+      {text:"what's a song that instantly puts you in a good mood?", icon:"🎵", anim:"bounce"},
+      {text:"cats or dogs — choose wisely?", icon:"🐾", anim:"wiggle"},
+      {text:"what's your go-to comfort food?", icon:"🍜", anim:"float"},
+      {text:"early bird or night owl?", icon:"🌙", anim:"pulse"},
+      {text:"if you could teleport anywhere right now, where would you go?", icon:"🧭", anim:"spin"},
+      {text:"what's the most ridiculous thing you've ever said to me?", icon:"💬", anim:"wiggle"},
+      {text:"sweet or savory, no in-between?", icon:"🍯", anim:"drift"}
+    ]
+  },
+  {
+    key:'us', eyebrow:'chapter two', emoji:'💛', title:'us', theme:'us',
+    teaser:'a little walk through our own history.',
+    funny:{ emoji:'💃', text:"rate my dance moves out of 10. you can lie a little." },
+    reward:{emoji:'📸', text:"i love that we have history now. moments only the two of us understand. onward."},
+    questions:[
+      {text:"what was your first impression of me?", icon:"👀", anim:"pulse"},
+      {text:"what's your favorite memory of us so far?", icon:"📸", anim:"float"},
+      {text:"what's something i do that always makes you laugh?", icon:"😄", anim:"bounce"},
+      {text:"where were we when you realized you liked me?", icon:"📍", anim:"drift"},
+      {text:"what's a tiny habit of mine you secretly love?", icon:"🌟", anim:"pulse"},
+      {text:"what's the funniest thing that's ever happened to us?", icon:"🎭", anim:"wiggle"},
+      {text:"what was going through your mind the first time we really talked?", icon:"💭", anim:"float"},
+      {text:"what's a place that reminds you of me?", icon:"🗺️", anim:"drift"},
+      {text:"what's something we haven't done yet that you wish we had?", icon:"🎒", anim:"bounce"},
+      {text:"what song reminds you of us?", icon:"🎶", anim:"orbit"}
+    ]
+  },
+  {
+    key:'heart', eyebrow:'chapter three', emoji:'💗', title:'heart', theme:'heart',
+    teaser:'slower now. how we actually feel, and what i should know to truly care for you.',
+    funny:{ emoji:'🍫', text:"if i were a snack, what would i be and why?" },
+    reward:{emoji:'🫂', text:"thank you for being honest with me. that takes more than people think."},
+    questions:[
+      {text:"when do you feel most loved by me?", icon:"💗", anim:"pulse"},
+      {text:"what does love mean to you?", icon:"🕊️", anim:"float"},
+      {text:"what's a fear you've never told me about?", icon:"🌑", anim:"drift"},
+      {text:"when did you first feel truly safe with me?", icon:"🛡️", anim:"pulse"},
+      {text:"what's something you needed growing up that you find in me now?", icon:"🌱", anim:"float"},
+      {text:"what's currently weighing on you that i might not fully see?", icon:"🌧️", anim:"drift"},
+      {text:"what's something you're proud of yourself for, that you wish i'd say out loud more?", icon:"🏅", anim:"bounce"},
+      {text:"what's a moment you felt truly understood by me?", icon:"🔮", anim:"orbit"},
+      {text:"what's one thing you wish i asked you about more often?", icon:"❓", anim:"wiggle"},
+      {text:"what's something you've forgiven yourself for?", icon:"🕯️", anim:"flicker"}
+    ]
+  },
+  {
+    key:'deep', eyebrow:'chapter four', emoji:'🔥', title:'deep', theme:'deep',
+    teaser:"real talk. the things people who love each other need to actually know.",
+    funny:{ emoji:'🕵️', text:"be honest — did you stalk my instagram before we even talked?" },
+    reward:{emoji:'🕯️', text:"that's the most honest you've probably been all day. i don't take that lightly."},
+    questions:[
+      {text:"what's something you've never told anyone but want to tell me?", icon:"🗝️", anim:"flicker"},
+      {text:"what's a desire for us you've been shy to say out loud?", icon:"🔥", anim:"flicker"},
+      {text:"what part of you do you still sometimes hide from me, and why?", icon:"🎭", anim:"drift"},
+      {text:"what's something you need more of from me, that's hard to ask for?", icon:"🤲", anim:"pulse"},
+      {text:"what's a moment with me you replay in your head?", icon:"🌀", anim:"orbit"},
+      {text:"what's the most vulnerable you've ever felt with me?", icon:"🫀", anim:"pulse"},
+      {text:"what makes you feel desired, not just loved?", icon:"💋", anim:"flicker"},
+      {text:"what's a question you've always wanted to ask me but haven't?", icon:"❓", anim:"wiggle"},
+      {text:"what's a wound from before me that still shows up in how you love?", icon:"🩹", anim:"drift"},
+      {text:"if we had one night with zero rules, what would you want it to feel like?", icon:"🌹", anim:"bounce"}
+    ]
+  },
+  {
+    key:'forever', eyebrow:'chapter five', emoji:'💍', title:'forever', theme:'forever',
+    teaser:"last chapter. let's talk about everything ahead of us.",
+    funny:{ emoji:'🏠', text:"if our future house had a name, what would it be?" },
+    reward:null,
+    questions:[
+      {text:"what does our future look like to you?", icon:"🌅", anim:"float"},
+      {text:"where do you see us in five years?", icon:"🧭", anim:"spin"},
+      {text:"what's a dream you want us to chase together?", icon:"🚀", anim:"bounce"},
+      {text:"what kind of partner do you want to become for me?", icon:"🌟", anim:"pulse"},
+      {text:"what's a tradition you want us to build, just ours?", icon:"🕯️", anim:"flicker"},
+      {text:"if we got married, what would that day feel like?", icon:"💍", anim:"orbit"},
+      {text:"what's something you'd want to teach our future kids, if we have them?", icon:"📖", anim:"float"},
+      {text:"what's a promise you want to make to me right now?", icon:"🤝", anim:"pulse"},
+      {text:"what would you want people to remember about our story?", icon:"📜", anim:"drift"},
+      {text:"if this were the last thing you could ever say to me, what would it be?", icon:"♥", anim:"pulse"}
+    ]
+  }
+];
+
+const totalQuestions = sections.reduce((a,s)=>a+s.questions.length,0);
+const FUNNY_AFTER = 4;
+
+/* ============ STATE ============ */
+let state = { sectionIdx:0, qIdx:0, answers:{}, funnyAnswers:{}, unlocked:false };
+try{ const saved = JSON.parse(localStorage.getItem('loveQuizStateV3')); if(saved) state = saved; }catch(e){}
+function saveState(){ try{ localStorage.setItem('loveQuizStateV3', JSON.stringify(state)); }catch(e){} }
+function answeredCount(){ return Object.keys(state.answers).length; }
+
+/* ============ BACKGROUND CANVAS PER THEME ============ */
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas.getContext('2d');
+function resizeBg(){ bgCanvas.width = window.innerWidth; bgCanvas.height = window.innerHeight; }
+resizeBg();
+window.addEventListener('resize', resizeBg);
+
+let particles = [];
+let currentTheme = 'lock';
+const themeConfig = {
+  lock:    { chars:['🔒','✨'],     color:'255,210,122', speed:0.4 },
+  intro:   { chars:['♥','♡'],       color:'255,90,140',  speed:0.5 },
+  spark:   { chars:['✨','🌱','♥'],  color:'255,210,122', speed:0.6 },
+  us:      { chars:['📸','💛','♡'],  color:'255,200,120', speed:0.45 },
+  heart:   { chars:['💗','♥'],      color:'255,90,140',  speed:0.35 },
+  deep:    { chars:['🔥','♥'],      color:'255,90,90',   speed:0.7 },
+  forever: { chars:['💍','✨','♡'],  color:'255,210,250', speed:0.3 },
+  finale:  { chars:['♥','♡','✨'],   color:'255,90,140',  speed:0.5 }
+};
+function setTheme(theme){
+  currentTheme = theme;
+  const cfg = themeConfig[theme] || themeConfig.lock;
+  particles = [];
+  for(let i=0;i<26;i++){
+    particles.push({
+      x: Math.random()*bgCanvas.width, y: Math.random()*bgCanvas.height + bgCanvas.height,
+      char: cfg.chars[Math.floor(Math.random()*cfg.chars.length)],
+      size: 14 + Math.random()*22, speed: cfg.speed * (0.6+Math.random()*0.8),
+      drift: (Math.random()-0.5)*0.6
+    });
+  }
+}
+setTheme('lock');
+function animateBg(){
+  bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);
+  particles.forEach(p=>{
+    p.y -= p.speed; p.x += p.drift;
+    if(p.y < -30){ p.y = bgCanvas.height + 30; p.x = Math.random()*bgCanvas.width; }
+    bgCtx.save(); bgCtx.globalAlpha = 0.16; bgCtx.font = p.size+'px sans-serif';
+    bgCtx.fillText(p.char, p.x, p.y); bgCtx.restore();
+  });
+  requestAnimationFrame(animateBg);
+}
+animateBg();
+
+/* ============ HEART CANVAS ANIMATION ============ */
+function buildHeartAnimation(canvas){
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const text = "I love you ";
+  const points = [];
+  const steps = 200;
+  for (let i = 0; i < steps; i++) {
+    const t = (i / steps) * Math.PI * 2;
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+    points.push({x, y, z: 0});
+  }
+  for (let r = 0.3; r < 1; r += 0.18) {
+    for (let i = 0; i < steps; i += 3) {
+      const t = (i / steps) * Math.PI * 2;
+      const x = 16 * Math.pow(Math.sin(t), 3) * r;
+      const y = (13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)) * r;
+      points.push({x, y, z: 0});
+    }
+  }
+  let written = 0, angle = 0, phase = 'writing';
+  const scale = 8.8;
+  function project(p, ang) {
+    const cos = Math.cos(ang), sin = Math.sin(ang);
+    const x = p.x * cos - p.z * sin;
+    const z = p.x * sin + p.z * cos;
+    const persp = 260 / (260 - z * scale * 0.3);
+    return { x: W/2 + x * scale * persp, y: H/2 - p.y * scale * persp + 10, scale: persp };
+  }
+  function draw() {
+    ctx.fillStyle = 'rgba(13,7,16,1)'; ctx.fillRect(0, 0, W, H);
+    const count = phase === 'writing' ? written : points.length;
+    for (let i = 0; i < count; i++) {
+      const proj = project(points[i], angle);
+      const ch = text[i % text.length];
+      const alpha = 0.55 + 0.45 * Math.sin(i * 0.3 + angle * 2);
+      ctx.font = (12 * proj.scale).toFixed(1) + 'px monospace';
+      ctx.fillStyle = `rgba(255,90,140,${alpha})`;
+      ctx.textAlign = 'center';
+      ctx.fillText(ch, proj.x, proj.y);
+    }
+    if (phase === 'writing') { written += 2; if (written >= points.length) phase = 'rotating'; }
+    else { angle += 0.016; }
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+/* ============ PAGE MANAGEMENT ============ */
+const pages = {
+  lock: document.getElementById('page-lock'), intro: document.getElementById('page-intro'),
+  sectionTitle: document.getElementById('page-sectionTitle'), question: document.getElementById('page-question'),
+  funny: document.getElementById('page-funny'), reward: document.getElementById('page-reward'),
+  finale: document.getElementById('page-finale')
+};
+const progressWrap = document.getElementById('progressWrap');
+const progressBar = document.getElementById('progressBar');
+const progressLabel = document.getElementById('progressLabel');
+
+function showPage(name, theme){
+  Object.values(pages).forEach(p=>p.classList.add('hidden'));
+  pages[name].classList.remove('hidden');
+  window.scrollTo({top:0});
+  if(theme) setTheme(theme);
+  if(name === 'lock' || name === 'intro' || name === 'finale'){
+    progressWrap.classList.add('hidden'); progressLabel.classList.add('hidden');
+  } else {
+    progressWrap.classList.remove('hidden'); progressLabel.classList.remove('hidden'); updateProgress();
+  }
+}
+function updateProgress(){
+  const pct = Math.round((answeredCount()/totalQuestions)*100);
+  progressBar.style.width = pct+'%';
+  progressLabel.textContent = answeredCount()+' / '+totalQuestions;
+}
+
+/* ============ LOCK PUZZLE FLOW ============ */
+function renderLockStep(){
+  const r = lockRiddles[lockStep];
+  document.getElementById('lockStep').textContent = 'riddle '+(lockStep+1)+' of '+lockRiddles.length;
+  document.getElementById('lockQText').textContent = r.text;
+  document.getElementById('lockFeedback').textContent = '';
+  const wrap = document.getElementById('lockChoices');
+  wrap.innerHTML = '';
+  r.choices.forEach(c=>{
+    const b = document.createElement('button');
+    b.className = 'choice-btn';
+    b.textContent = c.label;
+    b.addEventListener('click', ()=>{
+      const fb = document.getElementById('lockFeedback');
+      fb.textContent = c.msg;
+      if(c.correct){
+        if(lockStep < lockRiddles.length - 1){
+          lockStep++;
+          setTimeout(renderLockStep, 700);
+        } else {
+          state.unlocked = true; saveState();
+          setTimeout(()=>{ showPage('intro','intro'); buildHeartAnimation(document.getElementById('heartCanvasIntro')); }, 700);
+        }
+      } else {
+        const card = document.querySelector('.lock-card');
+        card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      }
+    });
+    wrap.appendChild(b);
+  });
+}
+
+if(state.unlocked){
+  showPage('intro','intro');
+  buildHeartAnimation(document.getElementById('heartCanvasIntro'));
+} else {
+  renderLockStep();
+  showPage('lock','lock');
+}
+
+document.getElementById('startBtn').addEventListener('click', renderSectionTitle);
+
+function renderSectionTitle(){
+  const s = sections[state.sectionIdx];
+  document.getElementById('stEyebrow').textContent = s.eyebrow;
+  document.getElementById('stEmoji').textContent = s.emoji;
+  document.getElementById('stTitle').textContent = s.title;
+  document.getElementById('stTeaser').textContent = s.teaser;
+  showPage('sectionTitle', s.theme);
+}
+document.getElementById('stContinue').addEventListener('click', renderQuestion);
+
+function currentQKey(){ return sections[state.sectionIdx].key + '_' + state.qIdx; }
+
+function renderQuestion(){
+  const s = sections[state.sectionIdx];
+  const q = s.questions[state.qIdx];
+  const qNum = sections.slice(0,state.sectionIdx).reduce((a,sec)=>a+sec.questions.length,0) + state.qIdx + 1;
+  document.getElementById('qCounter').textContent = s.title+' · question '+(state.qIdx+1)+' of '+s.questions.length+' · overall '+qNum+'/'+totalQuestions;
+  document.getElementById('qText').textContent = q.text;
+  const icon = document.getElementById('qMotifIcon');
+  icon.textContent = q.icon;
+  icon.className = 'anim-'+q.anim;
+  const input = document.getElementById('qInput');
+  input.value = state.answers[currentQKey()] || '';
+  document.getElementById('backBtn').style.visibility = (state.sectionIdx===0 && state.qIdx===0) ? 'hidden' : 'visible';
+  showPage('question', s.theme);
+  input.focus();
+}
+
+document.getElementById('nextBtn').addEventListener('click', ()=>{
+  const input = document.getElementById('qInput');
+  state.answers[currentQKey()] = input.value;
+  saveState();
+  const s = sections[state.sectionIdx];
+
+  if(state.qIdx === FUNNY_AFTER - 1 && !state.funnyAnswers[s.key+'_shown']){
+    state.qIdx++; saveState(); renderFunny(); return;
+  }
+  if(state.qIdx < s.questions.length - 1){
+    state.qIdx++; saveState(); renderQuestion();
+  } else {
+    if(s.reward){
+      document.getElementById('rwEmoji').textContent = s.reward.emoji;
+      document.getElementById('rwText').textContent = s.reward.text;
+      showPage('reward', s.theme);
+    } else { goFinale(); }
+  }
+});
+
+document.getElementById('backBtn').addEventListener('click', ()=>{
+  const input = document.getElementById('qInput');
+  state.answers[currentQKey()] = input.value;
+  saveState();
+  if(state.qIdx > 0){ state.qIdx--; saveState(); renderQuestion(); }
+  else if(state.sectionIdx > 0){
+    state.sectionIdx--; state.qIdx = sections[state.sectionIdx].questions.length - 1;
+    saveState(); renderQuestion();
+  }
+});
+
+function renderFunny(){
+  const s = sections[state.sectionIdx];
+  document.getElementById('fnEmoji').textContent = s.funny.emoji;
+  document.getElementById('fnText').textContent = s.funny.text;
+  const fnInput = document.getElementById('fnInput');
+  fnInput.value = state.funnyAnswers[s.key] || '';
+  showPage('funny', s.theme);
+}
+document.getElementById('fnContinue').addEventListener('click', ()=>{
+  const s = sections[state.sectionIdx];
+  state.funnyAnswers[s.key] = document.getElementById('fnInput').value;
+  state.funnyAnswers[s.key+'_shown'] = true;
+  saveState(); renderQuestion();
+});
+
+document.getElementById('rwContinue').addEventListener('click', ()=>{
+  state.sectionIdx++; state.qIdx = 0; saveState(); renderSectionTitle();
+});
+
+function goFinale(){
+  showPage('finale', 'finale');
+  buildHeartAnimation(document.getElementById('heartCanvasFinale'));
+}
+
+document.getElementById('restartBtn').addEventListener('click', ()=>{
+  state = { sectionIdx:0, qIdx:0, answers:{}, funnyAnswers:{}, unlocked:true };
+  saveState();
+  showPage('intro','intro');
+  buildHeartAnimation(document.getElementById('heartCanvasIntro'));
+});
+
+document.getElementById('downloadBtn').addEventListener('click', ()=>{
+  let out = "OUR ANSWERS\n\n";
+  sections.forEach(s=>{
+    out += "=== "+s.title.toUpperCase()+" ===\n";
+    s.questions.forEach((q,i)=>{
+      const key = s.key+'_'+i;
+      out += "Q: "+q.text+"\nA: "+(state.answers[key] || "(skipped)")+"\n\n";
+    });
+    if(state.funnyAnswers[s.key]){
+      out += "Bonus: "+s.funny.text+"\nA: "+state.funnyAnswers[s.key]+"\n\n";
+    }
+  });
+  const blob = new Blob([out], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'our-answers.txt';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+</script>
+</body>
+</html>
